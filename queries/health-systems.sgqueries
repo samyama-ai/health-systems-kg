@@ -1,6 +1,6 @@
 {
   "format": "samyama.queries/1",
-  "generated_by": "samyama 1.11.0",
+  "generated_by": "samyama 1.20.0",
   "provenance": "authored",
   "tenant": "default",
   "publishable": true,
