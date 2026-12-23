@@ -1,0 +1,705 @@
+[
+  {
+    "id": "hs_country_count",
+    "difficulty": "easy",
+    "question": "How many countries and territories does the graph hold?",
+    "paraphrases": [
+      "How many countries are in the health systems graph?"
+    ],
+    "cypher": "MATCH (c:Country) RETURN count(c) AS countries"
+  },
+  {
+    "id": "hs_assessment_count",
+    "difficulty": "easy",
+    "question": "How many capacity assessments are recorded?",
+    "cypher": "MATCH (e:EmergencyResponse) RETURN count(e) AS assessments"
+  },
+  {
+    "id": "hs_capacities",
+    "difficulty": "easy",
+    "question": "Which IHR core capacities does SPAR score?",
+    "paraphrases": [
+      "List the SPAR capacity areas."
+    ],
+    "cypher": "MATCH (e:EmergencyResponse) RETURN DISTINCT e.capacity_code AS code, e.capacity_name AS capacity ORDER BY code"
+  },
+  {
+    "id": "hs_years",
+    "difficulty": "easy",
+    "question": "Which years do the scored assessments cover, and how many are there per year?",
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year IS NOT NULL RETURN e.year AS year, count(e) AS assessments ORDER BY year"
+  },
+  {
+    "id": "hs_country_by_iso",
+    "difficulty": "easy",
+    "question": "What is the name of the country with ISO code {iso}?",
+    "cypher": "MATCH (c:Country {iso_code: $iso}) RETURN c.name AS country",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      }
+    ]
+  },
+  {
+    "id": "hs_country_scores",
+    "difficulty": "easy",
+    "question": "What did {iso} score on each capacity in {year}?",
+    "paraphrases": [
+      "Show the SPAR profile of a country for one year."
+    ],
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_code AS code, e.capacity_name AS capacity, e.score AS score ORDER BY code",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      },
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_country_trend",
+    "difficulty": "medium",
+    "question": "How has {iso}'s average capacity score changed across years?",
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL RETURN e.year AS year, round(avg(e.score)) AS avg_score ORDER BY year",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "BRA"
+      }
+    ]
+  },
+  {
+    "id": "hs_capacity_global_avg",
+    "difficulty": "medium",
+    "question": "What is the global average score for each capacity in {year}?",
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_code AS code, e.capacity_name AS capacity, round(avg(e.score)) AS avg_score ORDER BY code",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2022,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_weakest_capacity",
+    "difficulty": "medium",
+    "question": "Which capacity is weakest worldwide on average?",
+    "paraphrases": [
+      "Where are countries least prepared, by capacity?"
+    ],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year IS NOT NULL RETURN e.capacity_name AS capacity, round(avg(e.score)) AS avg_score ORDER BY avg_score ASC, capacity LIMIT 3"
+  },
+  {
+    "id": "hs_strongest_capacity",
+    "difficulty": "medium",
+    "question": "Which capacity is strongest worldwide on average?",
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year IS NOT NULL RETURN e.capacity_name AS capacity, round(avg(e.score)) AS avg_score ORDER BY avg_score DESC, capacity LIMIT 3"
+  },
+  {
+    "id": "hs_least_prepared",
+    "difficulty": "medium",
+    "question": "Which countries have the lowest average capacity score in {year}?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year RETURN c.name AS country, round(avg(e.score)) AS avg_score ORDER BY avg_score ASC, country LIMIT 10",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_best_prepared",
+    "difficulty": "medium",
+    "question": "Which countries have the highest average capacity score in {year}?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year RETURN c.name AS country, round(avg(e.score)) AS avg_score ORDER BY avg_score DESC, country LIMIT 10",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_perfect_scores",
+    "difficulty": "medium",
+    "question": "How many countries scored 100 on {code} in {year}?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: $code}) WHERE e.year = $year AND e.score = 100 RETURN count(DISTINCT c) AS countries",
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C04"
+      },
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_zero_scores",
+    "difficulty": "medium",
+    "question": "Which countries reported a score of 0 on any capacity, and on which?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL AND e.score = 0 RETURN c.name AS country, e.capacity_code AS code, e.year AS year ORDER BY country, code, year"
+  },
+  {
+    "id": "hs_below_threshold",
+    "difficulty": "medium",
+    "question": "Which countries scored below {threshold} on {code} in 2023?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: $code}) WHERE e.year = 2023 AND e.score < $threshold RETURN c.name AS country, e.score AS score ORDER BY score, country",
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C15"
+      },
+      {
+        "name": "threshold",
+        "type": "int",
+        "sample": 40
+      }
+    ]
+  },
+  {
+    "id": "hs_unassessed",
+    "difficulty": "medium",
+    "question": "Which countries have no capacity assessment at all?",
+    "paraphrases": [
+      "Which territories are missing from SPAR?"
+    ],
+    "cypher": "MATCH (c:Country) WHERE NOT (c)-[:CAPACITY_FOR]-() RETURN c.name AS country ORDER BY country"
+  },
+  {
+    "id": "hs_coverage_depth",
+    "difficulty": "medium",
+    "question": "How many countries were assessed in one, two or all three years?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL WITH c, count(DISTINCT e.year) AS years RETURN years, count(c) AS countries ORDER BY years"
+  },
+  {
+    "id": "hs_single_year_countries",
+    "difficulty": "medium",
+    "question": "Which countries were assessed in only one year, and which?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL WITH c, collect(DISTINCT e.year) AS years WHERE size(years) = 1 RETURN c.name AS country, years[0] AS year ORDER BY country"
+  },
+  {
+    "id": "hs_most_improved",
+    "difficulty": "hard",
+    "question": "Which countries improved their average score most between 2021 and 2023?",
+    "paraphrases": [
+      "Who made the largest preparedness gains over the period?"
+    ],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(a:EmergencyResponse) WHERE a.year = 2021 WITH c, avg(a.score) AS s21 MATCH (c)-[:CAPACITY_FOR]-(b:EmergencyResponse) WHERE b.year = 2023 WITH c, s21, avg(b.score) AS s23 RETURN c.name AS country, round(s23 - s21) AS gain ORDER BY gain DESC, country LIMIT 10"
+  },
+  {
+    "id": "hs_most_declined",
+    "difficulty": "hard",
+    "question": "Which countries' average score fell most between 2021 and 2023?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(a:EmergencyResponse) WHERE a.year = 2021 WITH c, avg(a.score) AS s21 MATCH (c)-[:CAPACITY_FOR]-(b:EmergencyResponse) WHERE b.year = 2023 WITH c, s21, avg(b.score) AS s23 RETURN c.name AS country, round(s23 - s21) AS change ORDER BY change ASC, country LIMIT 10"
+  },
+  {
+    "id": "hs_capacity_spread",
+    "difficulty": "hard",
+    "question": "For each capacity in 2023, how wide is the gap between the best and worst country?",
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = 2023 RETURN e.capacity_code AS code, min(e.score) AS lowest, max(e.score) AS highest, max(e.score) - min(e.score) AS spread ORDER BY spread DESC, code"
+  },
+  {
+    "id": "hs_uneven_countries",
+    "difficulty": "hard",
+    "question": "Which countries have the most uneven capacity profile in 2023 (largest gap between their best and worst capacity)?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = 2023 WITH c, max(e.score) - min(e.score) AS gap RETURN c.name AS country, gap ORDER BY gap DESC, country LIMIT 10"
+  },
+  {
+    "id": "hs_all_above",
+    "difficulty": "hard",
+    "question": "Which countries scored at least {floor} on every scored capacity in 2023?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = 2023 WITH c, min(e.score) AS weakest WHERE weakest >= $floor RETURN c.name AS country, weakest ORDER BY weakest DESC, country",
+    "params": [
+      {
+        "name": "floor",
+        "type": "int",
+        "sample": 80
+      }
+    ]
+  },
+  {
+    "id": "hs_capacity_trend",
+    "difficulty": "medium",
+    "question": "How has the global average for {code} moved year by year?",
+    "cypher": "MATCH (e:EmergencyResponse {capacity_code: $code}) WHERE e.year IS NOT NULL RETURN e.year AS year, round(avg(e.score)) AS avg_score, count(e) AS countries ORDER BY year",
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C05"
+      }
+    ]
+  },
+  {
+    "id": "hs_country_rank",
+    "difficulty": "hard",
+    "question": "How many countries scored higher than {iso} on average in 2023?",
+    "cypher": "MATCH (me:Country {iso_code: $iso})-[:CAPACITY_FOR]-(m:EmergencyResponse) WHERE m.year = 2023 WITH avg(m.score) AS mine MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = 2023 WITH mine, c, avg(e.score) AS theirs WHERE theirs > mine RETURN count(c) AS ahead",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      }
+    ]
+  },
+  {
+    "id": "hs_policy_rows_have_no_year",
+    "difficulty": "medium",
+    "question": "How many C1 (Policy) records carry no assessment year?",
+    "paraphrases": [
+      "Data check: are C1 records missing their year?"
+    ],
+    "cypher": "MATCH (e:EmergencyResponse {capacity_code: 'C01'}) WHERE e.year IS NULL RETURN count(e) AS undated"
+  },
+  {
+    "id": "hs_country_assessments",
+    "difficulty": "easy",
+    "question": "How many capacity assessments does {iso} have on record?",
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse) RETURN count(e) AS assessments",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "KEN"
+      }
+    ]
+  },
+  {
+    "id": "hs_name_search",
+    "difficulty": "easy",
+    "question": "Which countries have names starting with {prefix}?",
+    "cypher": "MATCH (c:Country) WHERE c.name STARTS WITH $prefix RETURN c.name AS country, c.iso_code AS iso ORDER BY country",
+    "params": [
+      {
+        "name": "prefix",
+        "type": "string",
+        "sample": "South"
+      }
+    ]
+  },
+  {
+    "id": "hs_capacity_leaders",
+    "difficulty": "medium",
+    "question": "Which countries scored highest on {code} in 2023?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: $code}) WHERE e.year = 2023 RETURN c.name AS country, e.score AS score ORDER BY score DESC, country LIMIT 10",
+    "params": [
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C11"
+      }
+    ]
+  },
+  {
+    "id": "hs_score_bands",
+    "difficulty": "hard",
+    "question": "How are the 2023 capacity scores distributed across bands of 20 points?",
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = 2023 RETURN (e.score / 20) * 20 AS band, count(e) AS assessments ORDER BY band"
+  },
+  {
+    "id": "hs_country_by_name",
+    "difficulty": "easy",
+    "question": "What is the ISO code of {name}?",
+    "paraphrases": [
+      "Look up a country's three-letter code by its name."
+    ],
+    "cypher": "MATCH (c:Country {name: $name}) RETURN c.iso_code AS iso",
+    "params": [
+      {
+        "name": "name",
+        "type": "string",
+        "sample": "Kenya"
+      }
+    ]
+  },
+  {
+    "id": "hs_countries_per_year",
+    "difficulty": "easy",
+    "question": "How many countries were assessed in each year?",
+    "paraphrases": [
+      "How many countries reported to SPAR per year?"
+    ],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL RETURN e.year AS year, count(DISTINCT c) AS countries ORDER BY year",
+    "params": []
+  },
+  {
+    "id": "hs_country_capacity_history",
+    "difficulty": "easy",
+    "question": "What did {iso} score on {code} in each year?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: $code}) WHERE e.year IS NOT NULL RETURN e.year AS year, e.score AS score ORDER BY year",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      },
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C05",
+        "enum_values": [
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C13",
+          "C14",
+          "C15"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_country_best_capacity",
+    "difficulty": "medium",
+    "question": "What was {iso}'s strongest capacity in {year}?",
+    "paraphrases": [
+      "Where did a country score best?"
+    ],
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_name AS capacity, e.score AS score ORDER BY score DESC, capacity LIMIT 3",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      },
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_country_weakest_capacity",
+    "difficulty": "medium",
+    "question": "What was {iso}'s weakest capacity in {year}?",
+    "paraphrases": [
+      "Where does a country most need to improve?"
+    ],
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_name AS capacity, e.score AS score ORDER BY score ASC, capacity LIMIT 3",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      },
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_country_capacity_change",
+    "difficulty": "medium",
+    "question": "How much did {iso}'s {code} score change between 2021 and 2023?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(a:EmergencyResponse {capacity_code: $code}) WHERE a.year = 2021 MATCH (c)-[:CAPACITY_FOR]-(b:EmergencyResponse {capacity_code: $code}) WHERE b.year = 2023 RETURN a.score AS score_2021, b.score AS score_2023, b.score - a.score AS change",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      },
+      {
+        "name": "code",
+        "type": "string",
+        "sample": "C05",
+        "enum_values": [
+          "C02",
+          "C03",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C09",
+          "C10",
+          "C11",
+          "C12",
+          "C13",
+          "C14",
+          "C15"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_perfect_by_capacity",
+    "difficulty": "medium",
+    "question": "For each capacity, how many countries scored a perfect 100 in {year}?",
+    "paraphrases": [
+      "Which capacities have the most perfect scores?"
+    ],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = $year AND e.score = 100 RETURN e.capacity_code AS code, count(e) AS perfect ORDER BY perfect DESC, code",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_zero_by_capacity",
+    "difficulty": "medium",
+    "question": "On which capacities did countries report a score of zero, and how often?",
+    "paraphrases": [],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year IS NOT NULL AND e.score = 0 RETURN e.capacity_code AS code, e.capacity_name AS capacity, count(e) AS zeros ORDER BY zeros DESC, code",
+    "params": []
+  },
+  {
+    "id": "hs_new_in_2023",
+    "difficulty": "medium",
+    "question": "Which countries were assessed in 2023 but not in 2021 or 2022?",
+    "paraphrases": [
+      "Which countries reported for the first time in 2023?"
+    ],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL WITH c, collect(DISTINCT e.year) AS years WHERE 2023 IN years AND NOT 2021 IN years AND NOT 2022 IN years RETURN c.name AS country ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_dropped_after_2021",
+    "difficulty": "medium",
+    "question": "Which countries were assessed in 2021 but not in 2023?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL WITH c, collect(DISTINCT e.year) AS years WHERE 2021 IN years AND NOT 2023 IN years RETURN c.name AS country ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_gap_2022",
+    "difficulty": "medium",
+    "question": "Which countries were assessed in 2021 and 2023 but skipped 2022?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year IS NOT NULL WITH c, collect(DISTINCT e.year) AS years WHERE 2021 IN years AND 2023 IN years AND NOT 2022 IN years RETURN c.name AS country ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_capacity_variability",
+    "difficulty": "medium",
+    "question": "Which capacities vary most between countries in {year}?",
+    "paraphrases": [
+      "Where are countries least alike in preparedness?"
+    ],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_code AS code, e.capacity_name AS capacity, round(stDev(e.score)) AS std_dev ORDER BY std_dev DESC, code",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_capacity_median",
+    "difficulty": "medium",
+    "question": "What is the median score for each capacity in {year}?",
+    "paraphrases": [],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = $year RETURN e.capacity_code AS code, percentileCont(e.score, 0.5) AS median_score ORDER BY code",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_many_weak_capacities",
+    "difficulty": "hard",
+    "question": "Which countries scored below 40 on at least {n} capacities in 2023?",
+    "paraphrases": [
+      "Which countries are weak across many capacities?"
+    ],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = 2023 AND e.score < 40 WITH c, count(e) AS weak WHERE weak >= $n RETURN c.name AS country, weak ORDER BY weak DESC, country",
+    "params": [
+      {
+        "name": "n",
+        "type": "int",
+        "sample": 5
+      }
+    ]
+  },
+  {
+    "id": "hs_all_perfect",
+    "difficulty": "hard",
+    "question": "Which countries scored 100 on every scored capacity in {year}?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.year = $year WITH c, min(e.score) AS weakest WHERE weakest = 100 RETURN c.name AS country ORDER BY country",
+    "params": [
+      {
+        "name": "year",
+        "type": "int",
+        "sample": 2023,
+        "enum_values": [
+          2021,
+          2022,
+          2023
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hs_capacity_most_improved",
+    "difficulty": "hard",
+    "question": "Which capacities improved most worldwide between 2021 and 2023?",
+    "paraphrases": [
+      "Where did global preparedness gain most?"
+    ],
+    "cypher": "MATCH (a:EmergencyResponse) WHERE a.year = 2021 WITH a.capacity_code AS code, avg(a.score) AS s21 MATCH (b:EmergencyResponse {capacity_code: code}) WHERE b.year = 2023 WITH code, s21, avg(b.score) AS s23 RETURN code, round(s21) AS avg_2021, round(s23) AS avg_2023, round(s23 - s21) AS change ORDER BY change DESC, code",
+    "params": []
+  },
+  {
+    "id": "hs_country_vs_global",
+    "difficulty": "hard",
+    "question": "How does {iso} compare with the global average on each capacity in 2023?",
+    "paraphrases": [
+      "Is a country above or below the world on each capacity?"
+    ],
+    "cypher": "MATCH (g:EmergencyResponse) WHERE g.year = 2023 WITH g.capacity_code AS code, avg(g.score) AS global_avg MATCH (c:Country {iso_code: $iso})-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: code}) WHERE e.year = 2023 RETURN code, e.score AS score, round(global_avg) AS global_avg, round(e.score - global_avg) AS difference ORDER BY code",
+    "params": [
+      {
+        "name": "iso",
+        "type": "string",
+        "sample": "IND"
+      }
+    ]
+  },
+  {
+    "id": "hs_above_global_everywhere",
+    "difficulty": "hard",
+    "question": "Which countries scored above the global average on every capacity in 2023?",
+    "paraphrases": [],
+    "cypher": "MATCH (g:EmergencyResponse) WHERE g.year = 2023 WITH g.capacity_code AS code, avg(g.score) AS global_avg MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse {capacity_code: code}) WHERE e.year = 2023 WITH c, sum(CASE WHEN e.score > global_avg THEN 1 ELSE 0 END) AS above, count(e) AS scored WHERE above = scored RETURN c.name AS country, scored ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_steady_improvers",
+    "difficulty": "hard",
+    "question": "Which countries raised their average score every year from 2021 to 2023?",
+    "paraphrases": [
+      "Which countries improved year on year?"
+    ],
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(a:EmergencyResponse) WHERE a.year = 2021 WITH c, avg(a.score) AS s21 MATCH (c)-[:CAPACITY_FOR]-(b:EmergencyResponse) WHERE b.year = 2022 WITH c, s21, avg(b.score) AS s22 MATCH (c)-[:CAPACITY_FOR]-(d:EmergencyResponse) WHERE d.year = 2023 WITH c, s21, s22, avg(d.score) AS s23 WHERE s21 < s22 AND s22 < s23 RETURN c.name AS country, round(s21) AS avg_2021, round(s22) AS avg_2022, round(s23) AS avg_2023 ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_unanswerable_population",
+    "difficulty": "easy",
+    "unanswerable": true,
+    "question": "What is the population of each country?",
+    "cypher": "MATCH (c:Country) WHERE c.population IS NOT NULL RETURN c.name AS country, c.population AS population"
+  },
+  {
+    "id": "hs_unanswerable_spending",
+    "difficulty": "medium",
+    "unanswerable": true,
+    "question": "How much did each country spend on emergency preparedness?",
+    "cypher": "MATCH (c:Country)-[:CAPACITY_FOR]-(e:EmergencyResponse) WHERE e.budget IS NOT NULL RETURN c.name AS country, sum(e.budget) AS spend"
+  },
+  {
+    "id": "hs_unanswerable_2019",
+    "difficulty": "medium",
+    "unanswerable": true,
+    "question": "What were the SPAR scores in 2019?",
+    "paraphrases": [
+      "How prepared were countries before COVID-19?"
+    ],
+    "cypher": "MATCH (e:EmergencyResponse) WHERE e.year = 2019 RETURN e.capacity_code AS code, avg(e.score) AS avg_score"
+  },
+  {
+    "id": "hs_unanswerable_region",
+    "difficulty": "easy",
+    "unanswerable": true,
+    "question": "Which WHO region is each country in?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country) WHERE c.who_region IS NOT NULL RETURN c.name AS country, c.who_region AS region ORDER BY country",
+    "params": []
+  },
+  {
+    "id": "hs_unanswerable_workforce",
+    "difficulty": "medium",
+    "unanswerable": true,
+    "question": "How many doctors per 10,000 people does each country have?",
+    "paraphrases": [],
+    "cypher": "MATCH (c:Country) WHERE c.physicians_per_10k IS NOT NULL RETURN c.name AS country, c.physicians_per_10k AS physicians ORDER BY country",
+    "params": []
+  }
+]
